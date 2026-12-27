@@ -264,10 +264,12 @@ Item {
                 GridView {
                     id: grid
 
-                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.preferredWidth: columns * cellWidth
                     Layout.fillHeight: true
-                    readonly property int columns: Math.max(1, Math.floor(width / (Tokens.sizes.launcher.itemHeight + Tokens.spacing.small)))
-                    cellWidth: Math.floor(width / columns)
+                    readonly property real availableWidth: parent.width
+                    readonly property int columns: Math.max(1, Math.floor(availableWidth / (Tokens.sizes.launcher.itemHeight + Tokens.spacing.small)))
+                    cellWidth: Math.max(1, Math.floor(availableWidth / columns))
                     cellHeight: cellWidth
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
@@ -326,6 +328,7 @@ Item {
 
                             Text {
                                 anchors.centerIn: parent
+                                anchors.alignWhenCentered: false
                                 width: Math.max(1, cell.longSymbol ? parent.width - 4 : (parent.width - Tokens.padding.extraSmall * 2) / 1.18)
                                 height: Math.max(1, (parent.height - Tokens.padding.extraSmall * 2) / 1.18)
                                 horizontalAlignment: Text.AlignHCenter
