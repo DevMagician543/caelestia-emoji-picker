@@ -166,9 +166,39 @@ Item {
                     activeOnColour: Colours.palette.onPrimary
                     onClicked: root.selectCategory(modelData.id)
                     Accessible.name: modelData.name
-                    ToolTip.visible: hovered
-                    ToolTip.delay: 450
-                    ToolTip.text: modelData.name
+
+                    ToolTip {
+                        id: categoryTip
+
+                        parent: categoryButton
+                        visible: categoryButton.hovered
+                        delay: 400
+                        text: categoryButton.modelData.name
+                        x: (parent.width - width) / 2
+                        y: -height - categoryButton.Tokens.spacing.small
+                        leftPadding: categoryButton.Tokens.padding.medium
+                        rightPadding: categoryButton.Tokens.padding.medium
+                        topPadding: categoryButton.Tokens.padding.small
+                        bottomPadding: categoryButton.Tokens.padding.small
+
+                        background: StyledRect {
+                            radius: categoryButton.Tokens.rounding.full
+                            color: Colours.palette.secondaryContainer
+                        }
+
+                        contentItem: StyledText {
+                            text: categoryTip.text
+                            font: categoryButton.Tokens.font.label.medium
+                            color: Colours.palette.onSecondaryContainer
+                        }
+
+                        enter: Transition {
+                            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: categoryButton.Tokens.anim.durations.small; easing.type: Easing.OutCubic }
+                        }
+                        exit: Transition {
+                            NumberAnimation { property: "opacity"; from: 1; to: 0; duration: categoryButton.Tokens.anim.durations.small; easing.type: Easing.InCubic }
+                        }
+                    }
                 }
             }
         }
