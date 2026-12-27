@@ -301,6 +301,7 @@ Item {
                         readonly property string glyph: modelData?.glyph ?? ""
                         readonly property int firstCodePoint: glyph.codePointAt(0) ?? 0
                         readonly property bool regionalIndicator: firstCodePoint >= 0x1f1e6 && firstCodePoint <= 0x1f1ff && glyph.length === 2
+                        readonly property bool colorEmoji: modelData?.group !== "glyphs" || regionalIndicator
                         readonly property bool longSymbol: modelData?.group === "glyphs" && Array.from(glyph).length > 2
 
                         StyledRect {
@@ -327,21 +328,36 @@ Item {
                             }
 
                             Text {
+                                id: glyphLabel
+
+                                // Rasterize color glyphs at their actual animated size. Scaling an
+                                // already rasterized small glyph makes bitmap emoji look blurry.
+                                property real emojiSizeFactor: tileState.pressed ? 0.88 : tileState.containsMouse ? 1.12 : cell.GridView.isCurrentItem ? 1.06 : 1
+
+                                Behavior on emojiSizeFactor {
+                                    enabled: cell.colorEmoji
+                                    Anim { type: Anim.FastSpatial }
+                                }
+
                                 anchors.centerIn: parent
-                                anchors.alignWhenCentered: false
-                                width: Math.max(1, cell.longSymbol ? parent.width - 4 : (parent.width - Tokens.padding.extraSmall * 2) / 1.18)
-                                height: Math.max(1, (parent.height - Tokens.padding.extraSmall * 2) / 1.18)
+                                anchors.alignWhenCentered: cell.colorEmoji
+                                width: Math.max(1, cell.colorEmoji || cell.longSymbol ? parent.width - 4 : (parent.width - Tokens.padding.extraSmall * 2) / 1.18)
+                                height: Math.max(1, cell.colorEmoji ? parent.height - 4 : (parent.height - Tokens.padding.extraSmall * 2) / 1.18)
                                 horizontalAlignment: Text.AlignHCenter
                                 verticalAlignment: Text.AlignVCenter
                                 text: cell.glyph
                                 textFormat: Text.PlainText
                                 color: cell.GridView.isCurrentItem ? Colours.palette.onPrimaryContainer : Colours.palette.onSurface
-                                font.family: cell.modelData?.group !== "glyphs" || cell.regionalIndicator ? "Noto Color Emoji" : root.glyphFont
-                                font.pixelSize: Math.min(cell.width * 0.53, 32)
+                                font.family: cell.colorEmoji ? "Noto Color Emoji" : root.glyphFont
+                                renderType: cell.colorEmoji ? Text.NativeRendering : Text.QtRendering
+                                font.pixelSize: {
+                                    const base = cell.colorEmoji && !cell.regionalIndicator ? Math.min(cell.width * 0.61, 40) : Math.min(cell.width * 0.53, 32);
+                                    return cell.colorEmoji ? Math.max(7, Math.round(base * emojiSizeFactor)) : base;
+                                }
                                 fontSizeMode: Text.Fit
                                 minimumPixelSize: 7
                                 elide: Text.ElideRight
-                                scale: tileState.pressed ? 0.86 : cell.longSymbol ? 1 : tileState.containsMouse ? 1.18 : cell.GridView.isCurrentItem ? 1.09 : 1
+                                scale: cell.colorEmoji ? 1 : tileState.pressed ? 0.86 : cell.longSymbol ? 1 : tileState.containsMouse ? 1.18 : cell.GridView.isCurrentItem ? 1.09 : 1
 
                                 Behavior on scale {
                                     Anim { type: Anim.FastSpatial }
