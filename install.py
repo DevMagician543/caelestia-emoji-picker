@@ -83,7 +83,25 @@ def patch_content(text):
     if "list.showEmojis" in text:
         if not all(fragment in text for fragment in ("moveRows(-1)", "moveRows(1)", "list.currentList?.activate(true)", "Qt.Key_Backtab")):
             raise InstallError("Content.qml contains an incomplete emoji integration.")
-        return text
+        if "list.currentList?.moveCategory(1)" in text and "list.currentList?.moveCategory(-1)" in text:
+            return text
+        return replace_once(text, '''            if (list.showEmojis && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
+                if (event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier))
+                    list.currentList?.decrementCurrentIndex();
+                else
+                    list.currentList?.incrementCurrentIndex();
+                event.accepted = true;
+                return;
+            }
+''', '''            if (list.showEmojis && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
+                if (event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier))
+                    list.currentList?.moveCategory(-1);
+                else
+                    list.currentList?.moveCategory(1);
+                event.accepted = true;
+                return;
+            }
+''', "emoji category key handler")
     text = replace_once(text, "        onAccepted: {\n", '''        onAccepted: {
             if (list.showEmojis) {
                 list.currentList?.activate(false);
@@ -117,9 +135,9 @@ def patch_content(text):
             }
             if (list.showEmojis && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
                 if (event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier))
-                    list.currentList?.decrementCurrentIndex();
+                    list.currentList?.moveCategory(-1);
                 else
-                    list.currentList?.incrementCurrentIndex();
+                    list.currentList?.moveCategory(1);
                 event.accepted = true;
                 return;
             }

@@ -48,6 +48,32 @@ Item {
     readonly property var selected: filtered[grid.currentIndex] ?? null
     readonly property var detail: hoveredEntry ?? selected
 
+    function selectCategory(id: string): void {
+        if (categorySelector)
+            categorySelector(id);
+        else
+            category = id;
+        search?.forceActiveFocus();
+    }
+
+    function moveCategory(delta: int): void {
+        const index = categories.findIndex(item => item.id === category);
+        const next = (Math.max(0, index) + delta + categories.length) % categories.length;
+        selectCategory(categories[next].id);
+    }
+
+    // The native plugin preview uses window shortcuts because the host owns its search field.
+    Shortcut {
+        sequence: "Tab"
+        enabled: root.compact && root.visible && (root.screenState?.launcher ?? false)
+        onActivated: root.moveCategory(1)
+    }
+    Shortcut {
+        sequence: "Shift+Tab"
+        enabled: root.compact && root.visible && (root.screenState?.launcher ?? false)
+        onActivated: root.moveCategory(-1)
+    }
+
     function moveSelection(delta: int): void {
         if (!count)
             return;
@@ -138,13 +164,7 @@ Item {
                     inactiveOnColour: Colours.palette.onSurfaceVariant
                     activeColour: Colours.palette.primary
                     activeOnColour: Colours.palette.onPrimary
-                    onClicked: {
-                        if (root.categorySelector)
-                            root.categorySelector(modelData.id);
-                        else
-                            root.category = modelData.id;
-                        root.search?.forceActiveFocus();
-                    }
+                    onClicked: root.selectCategory(modelData.id)
                     Accessible.name: modelData.name
                     ToolTip.visible: hovered
                     ToolTip.delay: 450

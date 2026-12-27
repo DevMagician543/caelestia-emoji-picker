@@ -45,10 +45,10 @@ The standalone installer adds the shared grid, catalog and shortcut handler to y
 | --- | --- |
 | `Super + .` | Open the emoji picker (existing Caelestia emoji keybind) |
 | `>emoji ` | Open from the launcher and search by typing a name |
-| Click category | Filter the grid |
+| Click category / Tab / Shift+Tab | Filter the grid or cycle categories |
 | Click emoji or Enter | Copy to clipboard |
 | Shift+Enter | Copy and paste (standalone; plugin uses the paste row action/Shift+Return) |
-| Arrow keys / Tab | Navigate the grid (standalone) or native results list (plugin) |
+| Arrow keys | Navigate the grid (standalone) or native results list (plugin) |
 
 You can also open either installation with the same IPC command:
 

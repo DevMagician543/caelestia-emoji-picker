@@ -1,6 +1,6 @@
 # Emoji Picker
 
-A categorized emoji grid in the Caelestia Plugins launcher. Type `>emoji ` and a search term, select a category, and click an emoji to copy it. The history category shows the last 50 unique selections across sessions. Use the native result list for keyboard navigation and the paste action for direct paste (requires ydotool).
+A categorized emoji grid in the Caelestia Plugins launcher. Type `>emoji ` and a search term, select a category, and click an emoji to copy it. The history category shows the last 50 unique selections across sessions. Use Tab and Shift+Tab to cycle categories, and the native result list for arrow-key navigation and the paste action for direct paste (requires ydotool).
 
 Enable the plugin in Nexus → Plugins. You can change its launcher command in its settings if Launcher+ already provides `>emoji`.
 
