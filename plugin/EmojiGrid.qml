@@ -113,6 +113,26 @@ Item {
         grid.positionViewAtBeginning();
         if (externalSelection)
             Qt.callLater(syncExternalSelection);
+        gridReveal.restart();
+    }
+
+    ParallelAnimation {
+        id: gridReveal
+
+        Anim {
+            target: grid
+            property: "opacity"
+            from: 0.65
+            to: 1
+            type: Anim.DefaultEffects
+        }
+        Anim {
+            target: grid
+            property: "scale"
+            from: 0.97
+            to: 1
+            type: Anim.DefaultSpatial
+        }
     }
 
     ColumnLayout {
@@ -137,6 +157,7 @@ Item {
             }
             StyledText {
                 text: qsTr("%1 results").arg(root.count)
+                animate: true
                 font: Tokens.font.label.small
                 color: Colours.palette.onSurfaceVariant
             }
@@ -164,6 +185,12 @@ Item {
                     inactiveOnColour: Colours.palette.onSurfaceVariant
                     activeColour: Colours.palette.primary
                     activeOnColour: Colours.palette.onPrimary
+                    scale: pressed ? 0.92 : checked ? 1.035 : hovered ? 1.025 : 1
+
+                    Behavior on scale {
+                        Anim { type: Anim.FastSpatial }
+                    }
+
                     onClicked: root.selectCategory(modelData.id)
                     Accessible.name: modelData.name
 
@@ -218,6 +245,7 @@ Item {
                     Layout.fillWidth: true
                     Layout.leftMargin: Tokens.padding.small
                     text: root.categories.find(item => item.id === root.category)?.name ?? ""
+                    animate: true
                     color: Colours.palette.onSurfaceVariant
                     font: Tokens.font.label.medium
                 }
@@ -234,6 +262,18 @@ Item {
                     boundsBehavior: Flickable.StopAtBounds
                     model: root.filtered
                     currentIndex: 0
+                    highlightMoveDuration: Tokens.anim.durations.small
+                    highlight: Item {
+                        width: grid.cellWidth
+                        height: grid.cellHeight
+
+                        StyledRect {
+                            anchors.fill: parent
+                            anchors.margins: Math.max(2, Tokens.spacing.extraSmall / 2)
+                            radius: Tokens.rounding.large
+                            color: Colours.palette.primaryContainer
+                        }
+                    }
 
                     ScrollBar.vertical: StyledScrollBar { flickable: grid }
 
@@ -249,7 +289,7 @@ Item {
                             anchors.fill: parent
                             anchors.margins: Math.max(2, Tokens.spacing.extraSmall / 2)
                             radius: cell.GridView.isCurrentItem || tileState.pressed ? Tokens.rounding.large : Tokens.rounding.medium
-                            color: cell.GridView.isCurrentItem ? Colours.palette.primaryContainer : Colours.tPalette.surfaceContainerHigh
+                            color: cell.GridView.isCurrentItem ? "transparent" : Qt.alpha(Colours.palette.onSurface, 0.035)
 
                             Behavior on radius { Anim { type: Anim.FastSpatial } }
 
@@ -275,6 +315,11 @@ Item {
                                 color: cell.GridView.isCurrentItem ? Colours.palette.onPrimaryContainer : Colours.palette.onSurface
                                 font.family: cell.modelData.group === "glyphs" ? Tokens.font.body.small.family : "Noto Color Emoji"
                                 font.pixelSize: Math.min(cell.width * 0.53, cell.modelData.group === "glyphs" && cell.modelData.glyph.length > 3 ? 17 : 32)
+                                scale: tileState.pressed ? 0.86 : tileState.containsMouse ? 1.18 : cell.GridView.isCurrentItem ? 1.09 : 1
+
+                                Behavior on scale {
+                                    Anim { type: Anim.FastSpatial }
+                                }
                             }
                         }
                     }
@@ -315,6 +360,7 @@ Item {
             StyledText {
                 Layout.fillWidth: true
                 text: root.detail?.name ?? ""
+                animate: true
                 elide: Text.ElideRight
                 font: Tokens.font.body.small
             }
