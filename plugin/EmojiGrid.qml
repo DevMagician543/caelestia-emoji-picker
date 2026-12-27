@@ -1,0 +1,275 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import Quickshell
+import Caelestia.Config
+import Caelestia.Scheme
+import qs.components
+import qs.components.controls
+
+Item {
+    id: root
+
+    property SearchBar search: null
+    property ScreenState screenState: null
+    property bool compact: false
+    required property var catalogModel
+    property var categorySelector: null
+    property string externalSelection: ""
+    readonly property bool loading: catalogModel?.loading ?? true
+
+    implicitWidth: compact ? 410 : 680
+    implicitHeight: 510
+
+    property string category: "all"
+    property var hoveredEntry: null
+
+    readonly property var categories: [
+        { id: "all", name: qsTr("All emojis"), icon: "apps" },
+        { id: "smileys", name: qsTr("Smileys & emotion"), icon: "sentiment_satisfied" },
+        { id: "people", name: qsTr("People & body"), icon: "person" },
+        { id: "nature", name: qsTr("Animals & nature"), icon: "pets" },
+        { id: "food", name: qsTr("Food & drink"), icon: "restaurant" },
+        { id: "travel", name: qsTr("Travel & places"), icon: "travel_explore" },
+        { id: "activities", name: qsTr("Activities"), icon: "sports_soccer" },
+        { id: "objects", name: qsTr("Objects"), icon: "lightbulb" },
+        { id: "symbols", name: qsTr("Symbols"), icon: "tag" },
+        { id: "flags", name: qsTr("Flags"), icon: "flag" },
+        { id: "components", name: qsTr("Skin tones & hair"), icon: "palette" },
+        { id: "glyphs", name: qsTr("Extra symbols & glyphs"), icon: "font_download" }
+    ]
+    property string query: (search?.text ?? "").slice(GlobalConfig.launcher.actionPrefix.length).replace(/^emojis?\s*/, "").trim().toLowerCase()
+    readonly property var filtered: catalogModel ? catalogModel.matches(query, category) : []
+    readonly property int count: filtered.length
+    readonly property var currentItem: grid.currentItem
+    readonly property var selected: filtered[grid.currentIndex] ?? null
+    readonly property var detail: hoveredEntry ?? selected
+
+    function moveSelection(delta: int): void {
+        if (!count)
+            return;
+        grid.currentIndex = Math.max(0, Math.min(count - 1, grid.currentIndex + delta));
+        grid.positionViewAtIndex(grid.currentIndex, GridView.Contain);
+    }
+    function incrementCurrentIndex(): void { moveSelection(1); }
+    function decrementCurrentIndex(): void { moveSelection(-1); }
+    function moveRows(delta: int): void { moveSelection(delta * grid.columns); }
+
+    function activate(paste: bool): void {
+        if (!selected)
+            return;
+        Quickshell.clipboardText = selected.glyph;
+        if (screenState)
+            screenState.launcher = false;
+        if (paste)
+            Quickshell.execDetached(["sh", "-c", "sleep 0.25 && ydotool key 29:1 47:1 47:0 29:0"]);
+    }
+
+    function syncExternalSelection(): void {
+        if (!externalSelection)
+            return;
+        const index = filtered.findIndex(entry => entry.glyph === externalSelection);
+        if (index >= 0) {
+            grid.currentIndex = index;
+            grid.positionViewAtIndex(index, GridView.Contain);
+        }
+    }
+
+    onExternalSelectionChanged: Qt.callLater(syncExternalSelection)
+    onFilteredChanged: {
+        hoveredEntry = null;
+        grid.currentIndex = count ? 0 : -1;
+        grid.positionViewAtBeginning();
+        if (externalSelection)
+            Qt.callLater(syncExternalSelection);
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: Tokens.spacing.medium
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: Tokens.padding.small
+            Layout.rightMargin: Tokens.padding.small
+            spacing: Tokens.spacing.medium
+
+            MaterialIcon {
+                text: "emoji_emotions"
+                color: Colours.palette.primary
+                fontStyle: Tokens.font.icon.medium
+            }
+            StyledText {
+                Layout.fillWidth: true
+                text: qsTr("Emojis")
+                font: Tokens.font.title.small
+            }
+            StyledText {
+                text: qsTr("%1 results").arg(root.count)
+                font: Tokens.font.label.small
+                color: Colours.palette.onSurfaceVariant
+            }
+        }
+
+        GridLayout {
+            Layout.fillWidth: true
+            columns: root.compact ? 6 : 12
+            columnSpacing: Tokens.spacing.extraSmall
+            rowSpacing: Tokens.spacing.extraSmall
+
+            Repeater {
+                model: root.categories
+
+                delegate: IconButton {
+                    id: categoryButton
+
+                    required property var modelData
+                    Layout.fillWidth: true
+                    icon: modelData.icon
+                    checked: root.category === modelData.id
+                    isRound: true
+                    type: IconButton.Filled
+                    inactiveColour: Colours.tPalette.surfaceContainer
+                    inactiveOnColour: Colours.palette.onSurfaceVariant
+                    activeColour: Colours.palette.primary
+                    activeOnColour: Colours.palette.onPrimary
+                    onClicked: {
+                        if (root.categorySelector)
+                            root.categorySelector(modelData.id);
+                        else
+                            root.category = modelData.id;
+                        root.search?.forceActiveFocus();
+                    }
+                    Accessible.name: modelData.name
+                    ToolTip.visible: hovered
+                    ToolTip.delay: 450
+                    ToolTip.text: modelData.name
+                }
+            }
+        }
+
+        StyledRect {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            radius: Tokens.rounding.extraLarge
+            color: Colours.tPalette.surfaceContainer
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: Tokens.padding.medium
+                spacing: Tokens.spacing.small
+
+                StyledText {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Tokens.padding.small
+                    text: root.categories.find(item => item.id === root.category)?.name ?? ""
+                    color: Colours.palette.onSurfaceVariant
+                    font: Tokens.font.label.medium
+                }
+
+                GridView {
+                    id: grid
+
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    readonly property int columns: Math.max(1, Math.floor(width / (Tokens.sizes.launcher.itemHeight + Tokens.spacing.small)))
+                    cellWidth: Math.floor(width / columns)
+                    cellHeight: cellWidth
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: root.filtered
+                    currentIndex: 0
+
+                    ScrollBar.vertical: StyledScrollBar { flickable: grid }
+
+                    delegate: Item {
+                        id: cell
+
+                        required property var modelData
+                        required property int index
+                        width: grid.cellWidth
+                        height: grid.cellHeight
+
+                        StyledRect {
+                            anchors.fill: parent
+                            anchors.margins: Math.max(2, Tokens.spacing.extraSmall / 2)
+                            radius: cell.GridView.isCurrentItem || tileState.pressed ? Tokens.rounding.large : Tokens.rounding.medium
+                            color: cell.GridView.isCurrentItem ? Colours.palette.primaryContainer : Colours.tPalette.surfaceContainerHigh
+
+                            Behavior on radius { Anim { type: Anim.FastSpatial } }
+
+                            StateLayer {
+                                id: tileState
+                                color: cell.GridView.isCurrentItem ? Colours.palette.onPrimaryContainer : Colours.palette.onSurface
+                                onContainsMouseChanged: {
+                                    if (containsMouse)
+                                        root.hoveredEntry = cell.modelData;
+                                    else if (root.hoveredEntry === cell.modelData)
+                                        root.hoveredEntry = null;
+                                }
+                                onClicked: {
+                                    grid.currentIndex = cell.index;
+                                    root.activate(false);
+                                }
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: cell.modelData.glyph
+                                textFormat: Text.PlainText
+                                color: cell.GridView.isCurrentItem ? Colours.palette.onPrimaryContainer : Colours.palette.onSurface
+                                font.family: cell.modelData.group === "glyphs" ? Tokens.font.body.small.family : "Noto Color Emoji"
+                                font.pixelSize: Math.min(cell.width * 0.53, cell.modelData.group === "glyphs" && cell.modelData.glyph.length > 3 ? 17 : 32)
+                            }
+                        }
+                    }
+
+                    Column {
+                        anchors.centerIn: parent
+                        visible: !root.loading && root.count === 0
+                        spacing: Tokens.spacing.small
+
+                        MaterialIcon {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: "search_off"
+                            color: Colours.palette.onSurfaceVariant
+                            fontStyle: Tokens.font.icon.extraLarge
+                        }
+                        StyledText {
+                            text: qsTr("No matching emojis")
+                            color: Colours.palette.onSurfaceVariant
+                            font: Tokens.font.body.small
+                        }
+                    }
+
+                    LoadingIndicator {
+                        anchors.centerIn: parent
+                        visible: root.loading
+                        animated: root.loading
+                    }
+                }
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.leftMargin: Tokens.padding.small
+            Layout.rightMargin: Tokens.padding.small
+            spacing: Tokens.spacing.medium
+
+            StyledText {
+                Layout.fillWidth: true
+                text: root.detail?.name ?? ""
+                elide: Text.ElideRight
+                font: Tokens.font.body.small
+            }
+            StyledText {
+                text: qsTr("↵ Copy  ·  Shift+↵ Paste")
+                font: Tokens.font.label.small
+                color: Colours.palette.onSurfaceVariant
+            }
+        }
+    }
+}

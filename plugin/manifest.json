@@ -1,0 +1,20 @@
+{
+  "name": "emojipicker",
+  "displayName": "Emoji Picker",
+  "author": "DevMagician543",
+  "version": "1.0.0",
+  "api": 1,
+  "description": "A searchable, categorized emoji grid with 3,972 Unicode emoji entries, skin tones and extra glyphs, styled using Caelestia's native components.",
+  "icon": "emoji_emotions",
+  "homepage": "https://github.com/DevMagician543/caelestia-emoji-picker",
+  "repository": "https://github.com/DevMagician543/caelestia-emoji-picker",
+  "license": "GPL-3.0-only",
+  "permissions": ["files", "clipboard", "processes", "hyprland"],
+  "categories": ["launcher", "productivity"],
+  "tags": ["emoji", "launcher", "clipboard", "unicode", "glyphs"],
+  "settings": "settings.qml",
+  "entryPoints": [
+    {"type": "custom", "source": "EmojiPlugin.qml"},
+    {"type": "launcher-provider", "source": "EmojiProvider.qml", "properties": {"name": "emojipicker", "order": 10}}
+  ]
+}
