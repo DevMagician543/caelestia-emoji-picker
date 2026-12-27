@@ -1,6 +1,6 @@
 # Caelestia Emoji Picker
 
-A native, theme-aware emoji grid for the Caelestia launcher. Browse 3,972 Unicode emoji entries, including skin-tone variants, and more than 10,000 additional glyphs from the Caelestia emoji catalog. Search by name or keywords, filter by category, and copy or paste a selection.
+A native, theme-aware emoji grid for the Caelestia launcher. Browse 3,972 Unicode emoji entries, including skin-tone variants, and more than 10,000 additional glyphs from the Caelestia emoji catalog. Search by name or keywords, filter by category, and copy or paste a selection. The history icon opens the last 50 unique emoji or glyph selections, newest first. Recents are saved locally between sessions.
 
 Works with both [Caelestia Plugins](https://github.com/deeadly137/caelestia-plugins) and [stock Caelestia](https://github.com/caelestia-dots/shell).
 

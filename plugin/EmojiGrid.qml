@@ -27,6 +27,7 @@ Item {
     property var hoveredEntry: null
 
     readonly property var categories: [
+        { id: "recent", name: qsTr("Recently used"), icon: "history" },
         { id: "all", name: qsTr("All emojis"), icon: "apps" },
         { id: "smileys", name: qsTr("Smileys & emotion"), icon: "sentiment_satisfied" },
         { id: "people", name: qsTr("People & body"), icon: "person" },
@@ -60,7 +61,9 @@ Item {
     function activate(paste: bool): void {
         if (!selected)
             return;
-        Quickshell.clipboardText = selected.glyph;
+        const glyph = selected.glyph;
+        Quickshell.clipboardText = glyph;
+        catalogModel.recordUsage(glyph);
         if (screenState)
             screenState.launcher = false;
         if (paste)
@@ -115,7 +118,7 @@ Item {
 
         GridLayout {
             Layout.fillWidth: true
-            columns: root.compact ? 6 : 12
+            columns: root.compact ? 7 : root.categories.length
             columnSpacing: Tokens.spacing.extraSmall
             rowSpacing: Tokens.spacing.extraSmall
 
@@ -238,7 +241,7 @@ Item {
                             fontStyle: Tokens.font.icon.extraLarge
                         }
                         StyledText {
-                            text: qsTr("No matching emojis")
+                            text: root.category === "recent" && !root.query ? qsTr("No recently used emojis yet") : qsTr("No matching emojis")
                             color: Colours.palette.onSurfaceVariant
                             font: Tokens.font.body.small
                         }

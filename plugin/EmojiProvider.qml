@@ -37,7 +37,7 @@ QtObject {
         const matches = catalog.matches(needle, category);
         if (!matches.length) {
             return [{
-                name: catalog.loading ? qsTr("Loading emojis…") : qsTr("No matching emojis"),
+                name: catalog.loading ? qsTr("Loading emojis…") : category === "recent" && !needle ? qsTr("No recently used emojis yet") : qsTr("No matching emojis"),
                 icon: "emoji_emotions",
                 query: needle,
                 keepOpen: true
@@ -49,7 +49,7 @@ QtObject {
             icon: entry.glyph,
             glyph: entry.glyph,
             query: needle,
-            activate: screenState => { Quickshell.clipboardText = entry.glyph; },
+            activate: screenState => provider.copy(entry.glyph),
             actions: [{
                 icon: "content_paste_go",
                 shortcut: "Shift+Return",
@@ -58,8 +58,13 @@ QtObject {
         }));
     }
 
-    function paste(glyph: string): void {
+    function copy(glyph: string): void {
         Quickshell.clipboardText = glyph;
+        catalog.recordUsage(glyph);
+    }
+
+    function paste(glyph: string): void {
+        copy(glyph);
         const screen = ShellState.forActive();
         if (screen)
             screen.launcher = false;
