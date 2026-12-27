@@ -19,6 +19,17 @@ Item {
     property var categorySelector: null
     property string externalSelection: ""
     readonly property bool loading: catalogModel?.loading ?? true
+    readonly property string glyphFont: {
+        const body = Tokens.font.body.small.family;
+        if (/nerd font|\bNF[MP]?\b/i.test(body))
+            return body;
+        const families = Qt.fontFamilies();
+        return families.find(name => name === "Symbols Nerd Font Mono")
+            ?? families.find(name => name === "Symbols Nerd Font")
+            ?? families.find(name => /Nerd Font Mono$/i.test(name))
+            ?? families.find(name => /Nerd Font$/i.test(name))
+            ?? body;
+    }
 
     implicitWidth: compact ? 410 : 680
     implicitHeight: 510
@@ -284,6 +295,11 @@ Item {
                         required property int index
                         width: grid.cellWidth
                         height: grid.cellHeight
+                        clip: true
+                        readonly property string glyph: modelData?.glyph ?? ""
+                        readonly property int firstCodePoint: glyph.codePointAt(0) ?? 0
+                        readonly property bool regionalIndicator: firstCodePoint >= 0x1f1e6 && firstCodePoint <= 0x1f1ff && glyph.length === 2
+                        readonly property bool longSymbol: modelData?.group === "glyphs" && Array.from(glyph).length > 2
 
                         StyledRect {
                             anchors.fill: parent
@@ -310,12 +326,19 @@ Item {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: cell.modelData.glyph
+                                width: Math.max(1, cell.longSymbol ? parent.width - 4 : (parent.width - Tokens.padding.extraSmall * 2) / 1.18)
+                                height: Math.max(1, (parent.height - Tokens.padding.extraSmall * 2) / 1.18)
+                                horizontalAlignment: Text.AlignHCenter
+                                verticalAlignment: Text.AlignVCenter
+                                text: cell.glyph
                                 textFormat: Text.PlainText
                                 color: cell.GridView.isCurrentItem ? Colours.palette.onPrimaryContainer : Colours.palette.onSurface
-                                font.family: cell.modelData.group === "glyphs" ? Tokens.font.body.small.family : "Noto Color Emoji"
-                                font.pixelSize: Math.min(cell.width * 0.53, cell.modelData.group === "glyphs" && cell.modelData.glyph.length > 3 ? 17 : 32)
-                                scale: tileState.pressed ? 0.86 : tileState.containsMouse ? 1.18 : cell.GridView.isCurrentItem ? 1.09 : 1
+                                font.family: cell.modelData?.group !== "glyphs" || cell.regionalIndicator ? "Noto Color Emoji" : root.glyphFont
+                                font.pixelSize: Math.min(cell.width * 0.53, 32)
+                                fontSizeMode: Text.Fit
+                                minimumPixelSize: 7
+                                elide: Text.ElideRight
+                                scale: tileState.pressed ? 0.86 : cell.longSymbol ? 1 : tileState.containsMouse ? 1.18 : cell.GridView.isCurrentItem ? 1.09 : 1
 
                                 Behavior on scale {
                                     Anim { type: Anim.FastSpatial }

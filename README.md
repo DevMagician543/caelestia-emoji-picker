@@ -15,7 +15,7 @@ bash install.sh
 
 The installer detects the launcher-provider API and chooses the native plugin when it is available. It uses the standalone integration on stock Caelestia. You can explicitly specify `--mode plugin` or `--mode standalone`.
 
-Requirements are Python 3, Caelestia, Quickshell and Hyprland. Noto Color Emoji is recommended for color emoji rendering. Direct paste uses `ydotool` with its input daemon running. The emoji catalog is bundled and works offline.
+Requirements are Python 3, Caelestia, Quickshell and Hyprland. Noto Color Emoji is recommended for color emoji rendering. A Nerd Font provides the extra icon glyphs even when your configured body font is different. Direct paste uses `ydotool` with its input daemon running. The emoji catalog is bundled and works offline.
 
 ## Caelestia Plugins
 
