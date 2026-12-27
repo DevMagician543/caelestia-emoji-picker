@@ -120,6 +120,8 @@ Item {
     onExternalSelectionChanged: Qt.callLater(syncExternalSelection)
     onFilteredChanged: {
         hoveredEntry = null;
+        if (!grid || !gridReveal)
+            return;
         grid.currentIndex = count ? 0 : -1;
         grid.positionViewAtBeginning();
         if (externalSelection)
@@ -274,6 +276,8 @@ Item {
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
                     model: root.filtered
+                    reuseItems: true
+                    cacheBuffer: cellHeight * 2
                     currentIndex: 0
                     highlightMoveDuration: Tokens.anim.durations.small
                     highlight: Item {
@@ -303,6 +307,16 @@ Item {
                         readonly property bool regionalIndicator: firstCodePoint >= 0x1f1e6 && firstCodePoint <= 0x1f1ff && glyph.length === 2
                         readonly property bool colorEmoji: modelData?.group !== "glyphs" || regionalIndicator
                         readonly property bool longSymbol: modelData?.group === "glyphs" && Array.from(glyph).length > 2
+
+                        GridView.onPooled: {
+                            if (root.hoveredEntry === modelData)
+                                root.hoveredEntry = null;
+                        }
+
+                        GridView.onReused: {
+                            if (tileState.containsMouse)
+                                root.hoveredEntry = modelData;
+                        }
 
                         StyledRect {
                             anchors.fill: parent

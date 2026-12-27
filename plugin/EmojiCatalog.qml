@@ -56,39 +56,74 @@ QtObject {
         onSaveFailed: error => console.warn("Could not save recent emojis:", error)
     }
 
-    function matches(query: string, category: string): var {
-        const words = query.split(/\s+/).filter(Boolean);
-        let candidates = entries;
-        if (category === "recent") {
-            const byGlyph = new Map(entries.map(entry => [entry.glyph, entry]));
-            candidates = recentGlyphs.map(glyph => byGlyph.get(glyph)).filter(Boolean);
-        }
-        const matches = candidates.filter(entry => {
-            if (category !== "recent" && (category === "all" ? entry.group === "glyphs" : entry.group !== category))
-                return false;
-            return words.every(word => entry.glyph.includes(word)
-                || entry.searchWords.some(part => part.startsWith(word))
-                || (!/^[a-z0-9]/i.test(word) && entry.searchText.includes(word)));
-        });
-        if (!query || category === "recent")
-            return matches;
+    // Build category and glyph indexes once per catalog load. The caches are scoped to
+    // their indexes, so a catalog reload or a change to recents invalidates the right results.
+    property var catalogIndex: ({ groups: ({ all: [] }), cache: new Map() })
 
-        // Show exact names and individual word matches before broad keyword matches.
-        const rank = entry => {
-            const name = entry.name.toLowerCase();
-            if (entry.glyph === query || name === query)
-                return 0;
-            if (name.startsWith(query + " "))
-                return 1;
-            if (words.every(word => entry.nameWords.includes(word)))
-                return 2;
-            if (words.every(word => entry.nameWords.some(part => part.startsWith(word))))
-                return 3;
-            if (words.every(word => entry.searchWords.includes(word)))
-                return 4;
-            return 5;
-        };
-        return matches.sort((a, b) => rank(a) - rank(b));
+    readonly property var recentIndex: {
+        const glyphs = recentGlyphs;
+        const entriesByGlyph = new Map();
+        if (glyphs.length > 0) {
+            const wanted = new Set(glyphs);
+            for (const entry of entries) {
+                if (wanted.has(entry.glyph))
+                    entriesByGlyph.set(entry.glyph, entry);
+                if (entriesByGlyph.size === wanted.size)
+                    break;
+            }
+        }
+        return { candidates: glyphs.map(glyph => entriesByGlyph.get(glyph)).filter(Boolean), cache: new Map() };
+    }
+
+    function ensureLoaded(): void {
+        if (!active) {
+            loading = true;
+            active = true;
+        }
+    }
+
+    function matches(query: string, category: string): var {
+        const recent = category === "recent";
+        const index = recent ? recentIndex : catalogIndex;
+        const candidates = recent ? index.candidates : index.groups[category] ?? [];
+        if (!query)
+            return candidates;
+
+        const cacheKey = category + "\n" + query;
+        if (index.cache.has(cacheKey))
+            return index.cache.get(cacheKey);
+
+        const words = query.split(/\s+/).filter(Boolean);
+        const matches = candidates.filter(entry => words.every(word => entry.glyph.includes(word)
+            || entry.searchWords.some(part => part.startsWith(word))
+            || (!/^[a-z0-9]/i.test(word) && entry.searchText.includes(word))));
+
+        // The six relevance ranks are small, so bucket results in a single pass rather than
+        // recomputing rank for both entries every time a comparison sort calls its comparator.
+        let results = matches;
+        if (!recent) {
+            const buckets = [[], [], [], [], [], []];
+            for (const entry of matches) {
+                let rank = 5;
+                if (entry.glyph === query || entry.nameLower === query)
+                    rank = 0;
+                else if (entry.nameLower.startsWith(query + " "))
+                    rank = 1;
+                else if (words.every(word => entry.nameWords.includes(word)))
+                    rank = 2;
+                else if (words.every(word => entry.nameWords.some(part => part.startsWith(word))))
+                    rank = 3;
+                else if (words.every(word => entry.searchWords.includes(word)))
+                    rank = 4;
+                buckets[rank].push(entry);
+            }
+            results = buckets[0].concat(buckets[1], buckets[2], buckets[3], buckets[4], buckets[5]);
+        }
+        // Bound memory use while making duplicate provider/preview queries and backspacing cheap.
+        if (index.cache.size >= 24)
+            index.cache.delete(index.cache.keys().next().value);
+        index.cache.set(cacheKey, results);
+        return results;
     }
 
     readonly property FileView reader: FileView {
@@ -96,20 +131,38 @@ QtObject {
         printErrors: root.active
         onLoaded: {
             try {
-                root.entries = JSON.parse(text()).entries.map(entry => ({
-                    glyph: entry.glyph,
-                    name: entry.name,
-                    group: entry.group,
-                    nameWords: entry.name.toLowerCase().split(/[\s,:-]+/),
-                    searchWords: `${entry.name} ${entry.keywords}`.toLowerCase().split(/[\s,:-]+/),
-                    searchText: `${entry.glyph} ${entry.name} ${entry.keywords}`.toLowerCase()
-                }));
+                const entries = [];
+                const groups = ({ all: [] });
+                for (const raw of JSON.parse(text()).entries) {
+                    const nameLower = raw.name.toLowerCase();
+                    const searchText = `${raw.name} ${raw.keywords}`.toLowerCase();
+                    const entry = {
+                        glyph: raw.glyph,
+                        name: raw.name,
+                        nameLower: nameLower,
+                        group: raw.group,
+                        nameWords: nameLower.split(/[\s,:-]+/),
+                        searchWords: searchText.split(/[\s,:-]+/),
+                        searchText: `${raw.glyph} ${searchText}`.toLowerCase()
+                    };
+                    entries.push(entry);
+                    if (!groups[entry.group])
+                        groups[entry.group] = [];
+                    groups[entry.group].push(entry);
+                    if (entry.group !== "glyphs")
+                        groups.all.push(entry);
+                }
+                root.entries = entries;
+                root.catalogIndex = { groups: groups, cache: new Map() };
             } catch (error) {
                 console.warn("Could not load emoji catalog:", error);
             }
             root.loading = false;
         }
-        onLoadFailed: root.loading = false
+        onLoadFailed: {
+            if (root.active)
+                root.loading = false;
+        }
     }
 
 }

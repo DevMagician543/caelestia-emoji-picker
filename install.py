@@ -211,6 +211,7 @@ def prepare_changes(source, destination, hypr_dir, skip_keybind):
         "modules/launcher/EmojiPicker.qml": PAYLOAD / "modules/launcher/EmojiPicker.qml",
         "modules/launcher/EmojiGrid.qml": PLUGIN / "EmojiGrid.qml",
         "modules/launcher/EmojiCatalog.qml": PLUGIN / "EmojiCatalog.qml",
+        "modules/launcher/EmojiCatalogStore.qml": PAYLOAD / "modules/launcher/EmojiCatalogStore.qml",
         "assets/emoji-catalog.json": PLUGIN / "emoji-catalog.json",
         "daemons/EmojiShortcut.qml": PAYLOAD / "daemons/EmojiShortcut.qml",
     }

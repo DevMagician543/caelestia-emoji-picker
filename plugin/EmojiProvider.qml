@@ -16,7 +16,7 @@ QtObject {
     readonly property int limit: 250
     property string category: "all"
 
-    readonly property EmojiCatalog catalog: EmojiCatalog {}
+    readonly property var catalog: Hooks.value("devmagician543.emojipicker.catalog", null)
 
     readonly property Component preview: Component {
         EmojiGrid {
@@ -34,10 +34,12 @@ QtObject {
 
     function query(text: string): var {
         const needle = String(text ?? "").trim().toLowerCase();
-        const matches = catalog.matches(needle, category);
+        if (catalog && !catalog.active)
+            Qt.callLater(catalog.ensureLoaded);
+        const matches = catalog?.matches(needle, category) ?? [];
         if (!matches.length) {
             return [{
-                name: catalog.loading ? qsTr("Loading emojis…") : category === "recent" && !needle ? qsTr("No recently used emojis yet") : qsTr("No matching emojis"),
+                name: (catalog?.loading ?? true) ? qsTr("Loading emojis…") : category === "recent" && !needle ? qsTr("No recently used emojis yet") : qsTr("No matching emojis"),
                 icon: "emoji_emotions",
                 query: needle,
                 keepOpen: true

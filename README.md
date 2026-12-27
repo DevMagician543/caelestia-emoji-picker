@@ -60,7 +60,7 @@ For custom Hyprland bindings, bind Super + Period to that command. The installer
 
 ## Installer details
 
-On stock Caelestia, the installer makes targeted changes to `shell.qml`, launcher `Content.qml`, `ContentList.qml` and `services/Actions.qml`, and installs `EmojiPicker.qml`, `EmojiGrid.qml`, `EmojiCatalog.qml`, `EmojiShortcut.qml` and the catalog.
+On stock Caelestia, the installer makes targeted changes to `shell.qml`, launcher `Content.qml`, `ContentList.qml` and `services/Actions.qml`, and installs `EmojiPicker.qml`, `EmojiGrid.qml`, `EmojiCatalog.qml`, `EmojiCatalogStore.qml`, `EmojiShortcut.qml` and the catalog.
 
 On Caelestia Plugins, it copies the manifest and plugin files and enables the plugin in `plugins.json`. In both modes it updates the existing emoji keybind, unless skipped. Every changed file is backed up in `~/.local/state/caelestia-emoji-picker/backups/`. Installation errors trigger a rollback. A successful live installation restarts Caelestia, checks the IPC endpoint and reloads Hyprland.
 
@@ -84,6 +84,6 @@ Restore checks the installed file hashes to protect edits made after installatio
 
 ## Source and licenses
 
-`plugin/EmojiGrid.qml` and `plugin/EmojiCatalog.qml` are shared by both installations. The picker uses Caelestia's native QML components, theme palette and animation tokens. Licensed under GPL-3.0-only; see [LICENSE](LICENSE).
+`plugin/EmojiGrid.qml` and `plugin/EmojiCatalog.qml` are shared by both installations. The picker uses Caelestia's native QML components, theme palette and animation tokens. The catalog is loaded on first use and retained for the shell session. Category indexes and a bounded query cache avoid repeated catalog parsing and search ranking. Licensed under GPL-3.0-only; see [LICENSE](LICENSE).
 
 Unicode emoji data derives from [Unicode Emoji Test Data](https://www.unicode.org/Public/emoji/latest/emoji-test.txt), version 18.0. Its license is embedded in `plugin/emoji-catalog.json`. Extra glyphs and keyword aliases come from the Caelestia CLI emoji catalog.
